@@ -55,6 +55,19 @@ cd frontend && npm run build:mobile   # + cap sync, points media at the CDN data
 There is no linter/formatter configured (no ESLint/Prettier config in the repo) and no
 TypeScript — match the existing style by hand.
 
+**The suites assume Linux and UTC, like CI. On Fritz's Windows PC they don't come up fully
+green, and that's expected.** Run them with `TZ=UTC` (Git Bash), or about 7 date-pinned frontend
+and MCP fixtures fail. Under UTC, these still fail on Windows only:
+- 29 api tests: Windows paths (`new URL().pathname` gives `C:\D:\…`), chmod, and `fs.watch`.
+- 1 MCP test (chmod), plus `fs.watch` EPERM errors.
+- `frontend/scripts/check-mobile-bundle.test.mjs`: `core.autocrlf=true` checks out its
+  shebang with CRLF.
+
+A 2026-11-07 sweep found the same failing api set on upstream `e348fc17` and on Fritz's
+commits, so none of these are regressions. To check a change, diff the failing test names
+against an upstream-baseline worktree. Don't patch them here: they're upstream portability
+issues, and the deploy target is Linux Docker.
+
 GitHub (`github.com/DuarteSantos8/openGym`) is the home of the project; `.github/workflows/mirror.yml`
 pushes `main` and `v*` tags to the GitLab mirror. Pull requests are gated by
 `.github/workflows/test.yml` on Node 22 — the same version as `web/Dockerfile` / `api/Dockerfile`
