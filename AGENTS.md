@@ -122,12 +122,9 @@ auto-generated into `data/vapid.json`) drives rest-timer-over and day-reminder n
 
 ### MCP server (`mcp/src`)
 
-Read-only stdio MCP bridge (`@modelcontextprotocol/sdk`) that lets an LLM client read a single
-user's routines/workouts/body-weight/1RM/muscle-balance directly from the same `DATA_DIR` the API
-writes to — no network call, no extra container. `state.js` loads/derives the data, `tools.js`
-defines the exposed MCP tools (zod-validated schemas), `labels.js` maps internal keys to
-human-readable labels, `index.js` wires it together. See `mcp/README.md` for the client-config
-side (Claude Desktop / Cursor).
+Read+write stdio (and optional Streamable HTTP) MCP bridge (`@modelcontextprotocol/sdk`).
+- **11 read tools (`tools.js`):** `list_routines`, `get_routine`, `preview_session`, `get_week_plan`, `get_programme`, `list_workouts`, `get_workout`, `get_bodyweight`, `estimate_1rm`, `muscle_balance`, `search_exercises`. Reads directly from `DATA_DIR` (`state.js`) or via API (`remote.js`).
+- **4 write tools (`routine-tools.js`, `write-tools.js`):** `create_routine`, `update_routine` (supports `reps_min`, `superset_group`, `policy`, `emoji`, `weekdays`), `delete_routine`, `log_workout`. Writes go through the live API (`PUT /api/data` via `api-client.js`) so revision checks and sync stamps apply immediately to all signed-in devices. When `OPENGYM_DATA` is present locally and `OPENGYM_TOKEN` is omitted, `api-client.js` automatically mints a short-lived HMAC session token from `DATA_DIR/secret` + `db.json` against `OPENGYM_URL` (default `http://localhost:8080`), so local MCP configs need no plaintext token.
 
 ### Passkeys and self-hosting constraints
 
