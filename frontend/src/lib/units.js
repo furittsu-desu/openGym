@@ -56,36 +56,6 @@ export function convertBodyWeight(value, from, to) {
   return Math.round((to === 'lb' ? v * LB_PER_KG : v / LB_PER_KG) * 10) / 10
 }
 
-/** Formats the alternate unit conversion string (e.g. ~61.2 kg for 135 lb, or ~132.3 lb for 60 kg) */
-export function dualUnit(value, unit) {
-  if (value == null || value === '' || !Number.isFinite(Number(value))) return ''
-  const v = Number(value)
-  if (v <= 0) return ''
-  if (unit === 'lb') {
-    const kg = Math.round(v / LB_PER_KG * 10) / 10
-    return `~${kg} kg`
-  }
-  if (unit === 'kg') {
-    const lb = Math.round(v * LB_PER_KG * 10) / 10
-    return `~${lb} lb`
-  }
-  return ''
-}
-
-/** The unit bodyweight is displayed/stored in: 'kg' or 'lb'. Defaults to S.bwUnit, then S.unit, then 'kg'. */
-export const bwUnitOf = S => S?.bwUnit || S?.unit || 'kg'
-
-/** Convert only bodyweight and targetW in state between kg and lb, and update S.bwUnit */
-export function convertBodyWeightState(S, to) {
-  const from = bwUnitOf(S)
-  if (from === to) return { ...S, bwUnit: to }
-  const bw = v => convertBodyWeight(v, from, to)
-  const out = { ...S, bwUnit: to }
-  if (Array.isArray(S.bodyweight)) out.bodyweight = S.bodyweight.map(b => ({ ...b, w: bw(b.w), ...(Array.isArray(b?.ins) ? { ins: b.ins.map(r => (r && r.w != null ? { ...r, w: bw(r.w) } : r)) } : {}) }))
-  if (S.targetW != null) out.targetW = bw(S.targetW)
-  return out
-}
-
 // Every weight in a set, a target or an entry, walked through `c`. The kg ↔ lb switch below
 // passes the plate-grid rounding; a per-exercise unit (lib/ex-unit.js) passes an exact one, and
 // hands `c` the same field of `prev` (the copy the value was made from) so a number that was not
@@ -167,25 +137,20 @@ export function convertStateUnit(S, to) {
   const convEntry = e => mapEntryWeights(e, convOf(e?.id), null, incOf(e?.id))
   const convTarget = cfg => mapTargetWeights(cfg, convOf(cfg?.id), null, incOf(cfg?.id))
   const bw = v => convertBodyWeight(v, from, to)
-  // Only convert body weight if S.bwUnit was not explicitly decoupled from the old workout unit
-  const shouldConvertBW = !S.bwUnit || S.bwUnit === from
   // A session carries its body weight of the day and a cached total volume; History rows, the
   // detail header, the month calendar and the heatmap tooltips read those rather than summing
   // sets, so they must move with the sets or show kg totals under an lb label (QA C11). The
   // volume is re-added from the converted sets, so it agrees with the set list to the number.
   const convSession = s => {
     const out = { ...s, entries: (s.entries || []).map(convEntry) }
-    if (shouldConvertBW && out.bw != null) out.bw = bw(out.bw)
+    if (out.bw != null) out.bw = bw(out.bw)
     if (Number.isFinite(out.vol)) out.vol = workoutVolume({ entries: out.entries.filter(e => Array.isArray(e?.sets)) })
     return out
   }
   const out = { ...S, unit: to }
   // A day's readings (lib/weigh-ins.js) move with it; `w` stays their daily value.
-  if (shouldConvertBW) {
-    if (Array.isArray(S.bodyweight)) out.bodyweight = S.bodyweight.map(b => ({ ...b, w: bw(b.w), ...(Array.isArray(b?.ins) ? { ins: b.ins.map(r => (r && r.w != null ? { ...r, w: bw(r.w) } : r)) } : {}) }))
-    if (S.targetW != null) out.targetW = bw(S.targetW)
-    if (S.bwUnit) out.bwUnit = to
-  }
+  if (Array.isArray(S.bodyweight)) out.bodyweight = S.bodyweight.map(b => ({ ...b, w: bw(b.w), ...(Array.isArray(b?.ins) ? { ins: b.ins.map(r => (r && r.w != null ? { ...r, w: bw(r.w) } : r)) } : {}) }))
+  if (S.targetW != null) out.targetW = bw(S.targetW)
   // A weekly-rate corridor in the profile's unit (#759) moves with it, to the hundredth: 0.25 kg a
   // week is 0.55 lb, and a tenth would make it 0.6. One in percent of body weight holds no weight.
   if (S.rateGoal && S.rateGoal.by === 'w') {

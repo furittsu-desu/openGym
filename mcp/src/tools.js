@@ -416,7 +416,7 @@ export const getBodyweight = {
     }).sort((a, b) => (a.d || '').localeCompare(b.d || ''))
     const latest = bw.length ? bw[bw.length - 1] : null
     return {
-      unit: S.bwUnit || S.unit || 'kg',
+      unit: S.unit || 'kg',
       goal,
       daily_value: dailyModeOf(S),
       count: bw.length,

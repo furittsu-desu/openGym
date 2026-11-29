@@ -211,8 +211,6 @@ export function muscleGroupsOf(entry) {
   return out
 }
 
-export const normalizeMuscleGroups = muscleGroupsOf
-
 /** True when any requested group matches; an empty request is an intentionally unfiltered query. */
 export function matchesMuscleGroups(ex, requested) {
   const wanted = arrayOf(requested).map(canonicalMuscle).filter(Boolean)
