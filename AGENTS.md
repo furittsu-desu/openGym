@@ -48,6 +48,7 @@ cd frontend && npm install && npm run dev
 # Tests (Node 22, the version CI and the Dockerfiles use)
 cd frontend && npm test                          # vitest run, the whole suite
 cd frontend && npx vitest run src/lib/progression.test.js   # one file
+cd frontend && npm run typecheck                  # tsc over the .ts/.tsx files
 cd frontend && npx vitest run -t "some test name"           # one test by name
 cd api && npm test                               # node --test
 cd mcp && npm test
@@ -75,6 +76,9 @@ machine, never in CI (see "Exercise media" below and docs/APP_STORES.md).
 
 ### Frontend (`frontend/src`)
 
+- **TypeScript, step by step** (since 1.4.6, `docs/dev/TYPESCRIPT.md`): new files are `.ts`/`.tsx`,
+  checked strictly; JavaScript runs unchecked beside them until it moves. Data types live in
+  `types/model.ts`. Imports carry the real extension (`./x.ts`), shared files use erasable syntax only.
 - **`store/useStore.js`**: a single Zustand store holding the client-side app state (`S`),
   persisted to `localStorage` (`gym_state_v1`) and debounce-pushed to the server when signed in
   (`pushState`, see `lib/api.js`). On the phones it is also mirrored to a file via `lib/mobile.js`
@@ -195,7 +199,7 @@ never feed the media to an AI tool.
 
 Fritz's fork of `DuarteSantos8/openGym` (remote `upstream`), deployed on the agent VM at
 gym.fritzdavid.com (deploy steps: `~/Programming/scripts/agent-vm-jobs/README.md`, "opengym").
-Last upstream merge: **v1.4.5** (2026-11-29). Keep the fork's diff small so the next merge is
+Last upstream merge: **v1.4.6** (2026-12-07). Keep the fork's diff small so the next merge is
 easy; check `git diff <upstream tag> main --stat` first. What the fork carries:
 
 - **Body weight in its own unit** (`frontend/src/lib/bw-unit.js` + test; Settings → Units →
@@ -207,7 +211,7 @@ easy; check `git diff <upstream tag> main --stat` first. What the fork carries:
   (Wrapped, challenges, trainer views) show it in `S.unit`, which is correct, only not in kg.
 - **Other unit beside a lift** in a workout (`dualUnit`, `views/Workout.jsx` plate line and Best).
 - **MCP routine tools extras** (`mcp/src/routine-tools.js`, `frontend/src/lib/routine-write.js`):
-  `reps_min`, `superset_group`, per-exercise and per-routine `policy`, routine `emoji`.
+  routine `emoji`.
 - **MCP token-free local login** (`mcp/src/api-client.js` `localDataToken`): with `OPENGYM_DATA`
   set and no `OPENGYM_TOKEN`, it mints a 1-day session from `DATA_DIR/secret` + `db.json`, so the
   VM's `mcp-stdio.sh` holds no token.
@@ -217,6 +221,12 @@ Dropped at the v1.4.5 merge because upstream covers them: the multi-origin `ORIG
 same-host CSRF check (upstream checks `Sec-Fetch-Site` and lets a verified Bearer through; the VM
 now sets one `ORIGIN`), and the LF `.gitattributes` line.
 
+Dropped at the v1.4.6 merge because upstream v1.4.6 covers them natively: the fork's `reps_min`,
+`superset_group`, and `policy` routine-tool extras (upstream now ships `reps_min`, `superset`,
+`policy` with `'default'` and mode validation, cardio targets, and `bands`).
+
 Tests run on Omarchy Linux with `TZ=UTC`. Known non-fork failures: `scripts/app-icons.test.mjs`
-(icon render differs from CI; fails on clean v1.4.5 too) and an occasional `SetVideo.test.jsx`
-timing flake under the full parallel run (passes alone).
+(icon render differs from CI; fails on clean v1.4.5 too), an occasional `SetVideo.test.jsx`
+timing flake under the full parallel run (passes alone), and on clean `v1.4.6` in December,
+`src/views/settings-pages.test.jsx` fails on upstream's two unindexed Christmas rows
+(`themes: Shake for a snow globe`, `themes: Advent calendar`).
